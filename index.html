@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Didico Produtos de Limpeza - PDV Flex</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        .modulo { display: none; }
+        .modulo.ativo { display: block; }
+        .btn-menu { transition: all 0.2s; }
+        .btn-menu:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+    <header class="bg-blue-800 text-white p-5 shadow-xl">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="text-center md:text-left">
+                <h1 class="text-2xl font-black uppercase tracking-tight">🧽 Didico Produtos de Limpeza</h1>
+                <p id="txtDataHora" class="text-sm font-mono opacity-80"></p>
+            </div>
+            <div class="bg-blue-900 p-3 rounded-2xl border border-blue-700 text-center min-w-[180px]">
+                <span class="text-[10px] uppercase font-bold text-blue-300">Caixa Geral</span>
+                <p id="saldoGeral" class="text-2xl font-bold text-green-400">R$ 0,00</p>
+            </div>
+        </div>
+    </header>
+
+    <nav class="max-w-5xl mx-auto p-4 grid grid-cols-2 md:grid-cols-6 gap-2">
+        <button onclick="abrirModulo('modVenda')" class="btn-menu bg-white p-3 rounded-xl shadow-sm border-b-4 border-blue-500 font-bold text-[10px] uppercase">🛒 Venda</button>
+        <button onclick="abrirModulo('modProduto')" class="btn-menu bg-white p-3 rounded-xl shadow-sm border-b-4 border-purple-500 font-bold text-[10px] uppercase">📦 Itens</button>
+        <button onclick="abrirModulo('modEstoque')" class="btn-menu bg-white p-3 rounded-xl shadow-sm border-b-4 border-cyan-500 font-bold text-[10px] uppercase">🔄 Estoque</button>
+        <button onclick="abrirModulo('modGasto')" class="btn-menu bg-white p-3 rounded-xl shadow-sm border-b-4 border-red-500 font-bold text-[10px] uppercase">💸 Gastos</button>
+        <button onclick="abrirModulo('modVendasDia')" class="btn-menu bg-white p-3 rounded-xl shadow-sm border-b-4 border-green-600 font-bold text-[10px] uppercase">📋 Histórico</button>
+        <button onclick="abrirModulo('modRelatorio')" class="btn-menu bg-white p-3 rounded-xl shadow-sm border-b-4 border-amber-500 font-bold text-[10px] uppercase">📊 Info</button>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-4">
+        
+        <section id="modVenda" class="modulo ativo bg-white p-6 rounded-3xl shadow-lg border border-slate-200">
+            <h2 class="text-xl font-bold mb-4 text-blue-700">Atendimento</h2>
+            
+            <div class="flex gap-2 mb-4">
+                <select id="selProduto" class="flex-1 p-4 border-2 border-slate-100 rounded-2xl bg-slate-50 outline-none focus:border-blue-500"></select>
+                <button onclick="addCarrinho()" class="bg-blue-600 text-white px-8 rounded-2xl font-black text-2xl shadow-lg">+</button>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-4 mb-4 max-h-48 overflow-y-auto border border-dashed border-slate-300">
+                <table class="w-full text-sm">
+                    <tbody id="listaCarrinho"></tbody>
+                </table>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="p-4 bg-slate-100 rounded-2xl">
+                    <label class="text-[10px] font-bold uppercase text-slate-500">Subtotal</label>
+                    <p id="txtSubtotal" class="text-xl font-bold">R$ 0,00</p>
+                    <div class="mt-2">
+                        <label class="text-[10px] font-bold uppercase text-slate-500">Juros (%)</label>
+                        <input type="number" id="vJuros" value="0" oninput="recalcularTotal()" class="w-full p-1 border rounded bg-white">
+                    </div>
+                </div>
+
+                <div class="p-4 bg-blue-50 rounded-2xl border-2 border-blue-200">
+                    <label class="text-[10px] font-bold uppercase text-blue-600">Total a Pagar</label>
+                    <p id="totalVenda" class="text-3xl font-black text-blue-800">R$ 0,00</p>
+                </div>
+
+                <div class="p-4 bg-green-50 rounded-2xl border-2 border-green-200">
+                    <label class="text-[10px] font-bold uppercase text-green-600">Troco</label>
+                    <p id="txtTroco" class="text-xl font-bold text-green-800">R$ 0,00</p>
+                    <input type="number" id="vRecebido" placeholder="Valor Recebido" oninput="recalcularTotal()" class="w-full p-1 mt-2 border rounded bg-white">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-2">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Forma de Pagamento:</p>
+                    <div class="flex gap-2">
+                        <button onclick="setPagamento('Dinheiro')" class="flex-1 py-3 bg-slate-200 rounded-xl font-bold border-2 border-transparent focus:border-blue-500 active:bg-blue-100">💵 Dinheiro</button>
+                        <button onclick="setPagamento('Pix')" class="flex-1 py-3 bg-slate-200 rounded-xl font-bold border-2 border-transparent focus:border-blue-500 active:bg-blue-100">💎 PIX</button>
+                    </div>
+                </div>
+                <button onclick="finalizarProcessoVenda()" class="bg-green-600 text-white py-4 rounded-2xl font-black text-lg shadow-xl hover:bg-green-700 uppercase">Concluir Venda</button>
+            </div>
+
+            <div id="modalPix" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white p-6 rounded-3xl text-center max-w-sm w-full">
+                    <h3 class="text-xl font-bold mb-4">Gerar QR Code PIX</h3>
+                    
+                    <div class="mb-4 text-left">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Digite a Chave Pix:</label>
+                        <input type="text" id="chavePixInput" value="11985319909" class="w-full p-3 border-2 border-blue-100 rounded-xl text-center font-bold" placeholder="CPF, Celular ou E-mail">
+                        <button onclick="gerarQrCode()" class="w-full mt-2 bg-blue-600 text-white py-2 rounded-xl text-xs font-bold uppercase">Gerar Agora</button>
+                    </div>
+
+                    <div id="qrcodeArea" class="mb-4 flex justify-center min-h-[200px] items-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                        <img id="imgQrCode" src="" class="hidden w-48 h-48" alt="QR Code">
+                        <span id="qrPlaceholder" class="text-slate-400 text-xs">Aguardando geração...</span>
+                    </div>
+
+                    <p id="pixValorTxt" class="text-2xl font-black text-blue-700 my-2">R$ 0,00</p>
+                    <button onclick="fecharPix()" class="mt-4 w-full bg-slate-800 text-white py-3 rounded-xl font-bold uppercase">Confirmar Recebimento</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="modVendasDia" class="modulo bg-white p-6 rounded-2xl shadow-lg">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-green-700 uppercase">Histórico</h2>
+                <button onclick="gerarRelatorioPDF()" class="bg-green-600 text-white px-4 py-2 rounded-xl text-xs font-bold">PDF RELATÓRIO</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-green-600 text-white">
+                        <tr><th class="p-3">Data/Hora</th><th class="p-3">Produtos</th><th class="p-3 text-right">Total</th></tr>
+                    </thead>
+                    <tbody id="tabelaVendasDia" class="divide-y divide-slate-100"></tbody>
+                    <tfoot><tr class="bg-slate-800 text-white font-bold"><td colspan="2" class="p-3 uppercase">Total Acumulado</td><td id="totalAcumuladoVendas" class="p-3 text-right">R$ 0,00</td></tr></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section id="modEstoque" class="modulo bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-xl font-bold mb-4 text-cyan-700">Estoque</h2>
+            <input type="text" id="eDesc" placeholder="Descrição" class="w-full p-4 border rounded-2xl bg-slate-50 mb-2">
+            <input type="number" id="eVal" placeholder="Valor R$" class="w-full p-4 border rounded-2xl bg-slate-50 mb-4">
+            <button onclick="processarEstoque()" class="w-full bg-cyan-600 text-white py-4 rounded-2xl font-bold uppercase">Registrar</button>
+        </section>
+
+        <section id="modProduto" class="modulo bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-xl font-bold mb-4 text-purple-700">Produtos</h2>
+            <input type="text" id="pNome" placeholder="Nome" class="w-full p-4 border rounded-2xl bg-slate-50 mb-2">
+            <input type="number" id="pPreco" placeholder="Preço" class="w-full p-4 border rounded-2xl bg-slate-50 mb-4">
+            <button onclick="processarCadastro()" class="w-full bg-purple-600 text-white py-4 rounded-2xl font-bold uppercase">Cadastrar</button>
+            <div id="listaCadastrados" class="mt-4 space-y-2 overflow-y-auto max-h-40"></div>
+        </section>
+
+        <section id="modGasto" class="modulo bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-xl font-bold mb-4 text-red-600">Gastos</h2>
+            <input type="text" id="gDesc" placeholder="Motivo" class="w-full p-4 border rounded-2xl bg-slate-50 mb-2">
+            <input type="number" id="gVal" placeholder="Valor R$" class="w-full p-4 border rounded-2xl bg-slate-50 mb-4">
+            <button onclick="processarGasto()" class="w-full bg-red-600 text-white py-4 rounded-2xl font-bold uppercase">Lançar</button>
+        </section>
+
+        <section id="modRelatorio" class="modulo bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-xl font-bold mb-4 text-amber-600">Financeiro</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-5 bg-green-50 rounded-2xl text-center border border-green-100">
+                    <p class="text-xs font-bold text-green-600">GANHOS</p>
+                    <p id="repGanhos" class="text-xl font-bold">R$ 0,00</p>
+                </div>
+                <div class="p-5 bg-red-50 rounded-2xl text-center border border-red-100">
+                    <p class="text-xs font-bold text-red-600">SAÍDAS</p>
+                    <p id="repGastos" class="text-xl font-bold">R$ 0,00</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('didico_db_v8')) || {
+            produtos: [], vendas: [], gastos: [], caixa: 0, ganhosTotal: 0, gastosTotal: 0
+        };
+        let carrinho = [];
+        let formaPagamento = "Dinheiro";
+
+        setInterval(() => { document.getElementById('txtDataHora').innerText = new Date().toLocaleString('pt-BR'); }, 1000);
+
+        function abrirModulo(id) {
+            document.querySelectorAll('.modulo').forEach(m => m.classList.remove('ativo'));
+            document.getElementById(id).classList.add('ativo');
+        }
+
+        function setPagamento(modo) {
+            formaPagamento = modo;
+            if(modo === 'Pix') {
+                const total = recalcularTotal();
+                if(total <= 0) return alert("Carrinho vazio!");
+                document.getElementById('pixValorTxt').innerText = `R$ ${total.toFixed(2)}`;
+                document.getElementById('modalPix').classList.remove('hidden');
+                // Limpa QR anterior
+                document.getElementById('imgQrCode').classList.add('hidden');
+                document.getElementById('qrPlaceholder').classList.remove('hidden');
+            }
+        }
+
+        function gerarQrCode() {
+            const chave = document.getElementById('chavePixInput').value;
+            const total = recalcularTotal();
+            if(!chave) return alert("Digite a chave!");
+            
+            const qrURL = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=CHAVE:${chave};VALOR:${total.toFixed(2)}`;
+            const img = document.getElementById('imgQrCode');
+            img.src = qrURL;
+            img.classList.remove('hidden');
+            document.getElementById('qrPlaceholder').classList.add('hidden');
+        }
+
+        function fecharPix() { document.getElementById('modalPix').classList.add('hidden'); }
+
+        function addCarrinho() {
+            const idx = document.getElementById('selProduto').value;
+            if(idx === "") return;
+            carrinho.push({...db.produtos[idx]});
+            salvar();
+        }
+
+        function recalcularTotal() {
+            let sub = carrinho.reduce((acc, item) => acc + item.preco, 0);
+            const juros = parseFloat(document.getElementById('vJuros').value) || 0;
+            const total = sub + (sub * (juros/100));
+            const recebido = parseFloat(document.getElementById('vRecebido').value) || 0;
+            const troco = recebido > total ? recebido - total : 0;
+
+            document.getElementById('txtSubtotal').innerText = `R$ ${sub.toFixed(2)}`;
+            document.getElementById('totalVenda').innerText = `R$ ${total.toFixed(2)}`;
+            document.getElementById('txtTroco').innerText = `R$ ${troco.toFixed(2)}`;
+            return total;
+        }
+
+        function finalizarProcessoVenda() {
+            if(carrinho.length === 0) return alert("Adicione itens!");
+            const total = recalcularTotal();
+            const dataHora = new Date().toLocaleString('pt-BR');
+            const itensStr = carrinho.map(it => it.nome).join(', ');
+            
+            db.vendas.push({ total, data: dataHora, itens: itensStr, tipo: formaPagamento });
+            db.ganhosTotal += total;
+            db.caixa += total;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ format: [80, 150], unit: 'mm' });
+            doc.setFontSize(10);
+            doc.text("DIDICO PRODUTOS DE LIMPEZA", 10, 10);
+            doc.text(`Data: ${dataHora} | Pago: ${formaPagamento}`, 10, 16);
+            let y = 25;
+            carrinho.forEach(it => { doc.text(`${it.nome.substring(0,20)} - R$ ${it.preco.toFixed(2)}`, 10, y); y += 6; });
+            doc.text(`TOTAL FINAL: R$ ${total.toFixed(2)}`, 10, y + 6);
+            
+            window.open(URL.createObjectURL(doc.output('blob')));
+            carrinho = [];
+            document.getElementById('vJuros').value = 0;
+            document.getElementById('vRecebido').value = '';
+            salvar();
+            fecharPix();
+        }
+
+        function processarCadastro() {
+            const n = document.getElementById('pNome').value;
+            const p = parseFloat(document.getElementById('pPreco').value);
+            if(n && p) { db.produtos.push({nome:n, preco:p}); salvar(); }
+        }
+
+        function processarEstoque() {
+            const d = document.getElementById('eDesc').value;
+            const v = parseFloat(document.getElementById('eVal').value);
+            if(d && v) { db.gastos.push({desc:`ESTOQUE: ${d}`, val:v, data: new Date().toLocaleString()}); db.caixa-=v; db.gastosTotal+=v; salvar(); }
+        }
+
+        function processarGasto() {
+            const d = document.getElementById('gDesc').value;
+            const v = parseFloat(document.getElementById('gVal').value);
+            if(d && v) { db.gastos.push({desc:d, val:v, data: new Date().toLocaleString()}); db.caixa-=v; db.gastosTotal+=v; salvar(); }
+        }
+
+        function gerarRelatorioPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("HISTORICO DE VENDAS - DIDICO LIMPEZA", 14, 15);
+            const rows = db.vendas.map(v => [v.data, v.itens, `R$ ${v.total.toFixed(2)}`]);
+            doc.autoTable({ head: [['Data', 'Produtos', 'Total']], body: rows, startY: 25 });
+            doc.save("vendas.pdf");
+        }
+
+        function salvar() {
+            localStorage.setItem('didico_db_v8', JSON.stringify(db));
+            document.getElementById('saldoGeral').innerText = `R$ ${db.caixa.toFixed(2)}`;
+            document.getElementById('repGanhos').innerText = `R$ ${db.ganhosTotal.toFixed(2)}`;
+            document.getElementById('repGastos').innerText = `R$ ${db.gastosTotal.toFixed(2)}`;
+            document.getElementById('totalAcumuladoVendas').innerText = `R$ ${db.ganhosTotal.toFixed(2)}`;
+
+            const sel = document.getElementById('selProduto');
+            sel.innerHTML = '<option value="">-- Buscar Produto --</option>';
+            db.produtos.forEach((p, i) => sel.innerHTML += `<option value="${i}">${p.nome} - R$ ${p.preco.toFixed(2)}</option>`);
+
+            document.getElementById('listaCarrinho').innerHTML = carrinho.map(it => `<tr class="border-b"><td class="py-2">${it.nome}</td><td class="text-right font-bold">R$ ${it.preco.toFixed(2)}</td></tr>`).join('');
+            document.getElementById('listaCadastrados').innerHTML = db.produtos.map(p => `<div class="p-2 bg-slate-50 border rounded-lg flex justify-between"><span>${p.nome}</span><b>R$ ${p.preco.toFixed(2)}</b></div>`).join('');
+            document.getElementById('tabelaVendasDia').innerHTML = db.vendas.slice().reverse().map(v => `<tr class="hover:bg-slate-50"><td class="p-3 text-[10px] text-slate-400">${v.data}</td><td class="p-3 text-[11px]">${v.itens}</td><td class="p-3 text-right font-bold text-blue-600">R$ ${v.total.toFixed(2)}</td></tr>`).join('');
+            
+            recalcularTotal();
+        }
+
+        salvar();
+    </script>
+</body>
+</html>
